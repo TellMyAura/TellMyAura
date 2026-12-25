@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TellMyAura</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#09070f;color:white;font-family:Arial,sans-serif;text-align:center;min-height:100vh;padding:30px 18px}
+h1{font-size:42px;color:#c084fc;margin:15px 0}
+p{line-height:1.5;color:#ccc}
+main{max-width:450px;margin:auto}
+.orb{width:100px;height:100px;border-radius:50%;margin:30px auto;background:radial-gradient(circle at 35% 30%,#fff,#c084fc,#6d28d9,#19092d);box-shadow:0 0 45px #9333ea;animation:pulse 2s infinite alternate}
+@keyframes pulse{to{box-shadow:0 0 75px #a855f7;transform:scale(1.05)}}
+input,button{width:100%;padding:15px;border-radius:12px;font-size:17px;margin:7px 0}
+input{background:#181222;color:white;border:1px solid #61438a}
+button{background:#9333ea;color:white;border:0;font-weight:bold;cursor:pointer}
+button:active{transform:scale(.98)}
+#result{margin-top:25px;padding:24px;border:1px solid #7643b3;border-radius:20px;background:linear-gradient(145deg,#20122e,#100b19)}
+#avatar{width:80px;height:80px;border-radius:50%;object-fit:cover;border:2px solid #c084fc}
+#score{font-size:48px;font-weight:bold;color:#d8b4fe;margin:10px 0}
+#rank{font-size:22px;color:#e9baff;font-weight:bold}
+.brand{color:#c084fc;font-weight:bold;border-top:1px solid #49315f;padding-top:14px}
+small{color:#aaa}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<div class="orb"></div>
+<h1>TellMyAura</h1>
+<p>Drop your handle. Discover your aura.</p>
+<input id="handle" placeholder="@yourhandle" maxlength="16">
+<button id="calculate">Calculate Aura</button>
+<small>Demo mode · Not based on real X activity</small>
+<section id="result" hidden>
+<img id="avatar" alt="Profile avatar">
+<h2 id="username"></h2>
+<small>AURA COUNT</small>
+<div id="score"></div>
+<div id="rank"></div>
+<p id="description"></p>
+<div class="brand">✦ TellMyAura</div>
+</section>
+<button id="download" hidden>Download Aura Card</button>
+<button id="share" hidden>Share Result</button>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+let current=null;
+const ranks=[
+[100000,"Godlike"],[75000,"Mythic"],
+[50000,"Legendary"],[25000,"Epic"],
+[10000,"Rare"],[5000,"Uncommon"],
+[1000,"Beginner"],[0,"Noob"]
+];
+const descriptions={
+Godlike:"An almost mythical presence. The timeline bends around this account.",
+Mythic:"A mysterious presence with serious main-character energy.",
+Legendary:"A standout presence with an unmistakable online identity.",
+Epic:"A distinctive account with plenty of personality.",
+Rare:"A promising presence with a recognizable vibe.",
+Uncommon:"A quiet presence with some hidden potential.",
+Beginner:"The aura journey has only just begun.",
+Noob:"Aura loading. The comeback arc starts now."
+};
+$("calculate").onclick=()=>{
+const h=$("handle").value.trim().replace(/^@/,"");
+if(!/^[a-zA-Z0-9_]{1,15}$/.test(h)){
+alert("Enter a valid X handle.");
+return;
+}
+let hash=0;
+for(const c of h.toLowerCase()) hash=(hash*31+c.charCodeAt(0))>>>0;
+const score=hash%120001;
+const rank=ranks.find(r=>score>=r[0])[1];
+current={h,score,rank};
+$("username").textContent="@"+h;
+$("score").textContent=score.toLocaleString();
+$("rank").textContent="✦ "+rank;
+$("description").textContent=descriptions[rank]+" (Demo result)";
+const color="#"+(hash%16777215).toString(16).padStart(6,"0");
+const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"><rect width="100" height="100" fill="${color}"/><text x="50" y="68" text-anchor="middle" font-size="55" fill="white">${h[0].toUpperCase()}</text></svg>`;
+$("avatar").src="data:image/svg+xml,"+encodeURIComponent(svg);
+$("result").hidden=false;
+$("download").hidden=false;
+$("share").hidden=false;
+};
+function makeCard(){
+if(!current)return null;
+const {h,score,rank}=current;
+const c=document.createElement("canvas");
+c.width=1080;c.height=1200;
+const x=c.getContext("2d");
+const g=x.createLinearGradient(0,0,1080,1200);
+g.addColorStop(0,"#29123f");
+g.addColorStop(1,"#09070f");
+x.fillStyle=g;x.fillRect(0,0,1080,1200);
+x.strokeStyle="#a855f7";x.lineWidth=5;
+x.strokeRect(30,30,1020,1140);
+x.textAlign="center";
+x.save();x.beginPath();x.arc(540,210,100,0,Math.PI*2);x.clip();
+x.drawImage($("avatar"),440,110,200,200);x.restore();
+x.fillStyle="#ffffff";x.font="bold 52px Arial";
+x.fillText("@"+h,540,390);
+x.fillStyle="#c4b5fd";x.font="32px Arial";
+x.fillText("AURA COUNT",540,480);
+x.fillStyle="#d8b4fe";x.font="bold 110px Arial";
+x.fillText(score.toLocaleString(),540,610);
+x.font="bold 58px Arial";x.fillText(rank,540,700);
+x.fillStyle="#ffffff";x.font="32px Arial";
+const words=descriptions[rank].split(" ");
+let line="",y=790;
+for(const w of words){
+if(x.measureText(line+w).width>850){
+x.fillText(line,540,y);line="";y+=45;
+}
+line+=w+" ";
+}
+x.fillText(line,540,y);
+x.fillStyle="#c084fc";x.font="bold 48px Arial";
+x.fillText("✦ TellMyAura",540,1060);
+x.font="24px Arial";x.fillText("Demo result",540,1110);
+return c;
+}
+$("download").onclick=()=>{
+const c=makeCard();if(!c)return;
+const a=document.createElement("a");
+a.download="TellMyAura-"+current.h+".png";
+a.href=c.toDataURL("image/png");a.click();
+};
+$("share").onclick=async()=>{
+const c=makeCard();if(!c)return;
+const blob=await new Promise(r=>c.toBlob(r,"image/png"));
+const file=new File([blob],"TellMyAura.png",{type:"image/png"});
+const text=`@${current.h} has ${current.score.toLocaleString()} Aura — ${current.rank}! (Demo)`;
+if(navigator.canShare&&navigator.canShare({files:[file]})){
+try{await navigator.share({files:[file],text});}catch(e){}
+}else{
+window.open("https://twitter.com/intent/tweet?text="+encodeURIComponent(text),"_blank");
+}
+};
+</script>
+</body>
+</html>
